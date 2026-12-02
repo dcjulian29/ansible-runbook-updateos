@@ -5,17 +5,15 @@
   become: true
 
   vars:
-    reboot_enabled: true
     reboot_msg: "System is going down to apply updates."
     reboot_timeout: 600
-    reboot_forced: false
 
   handlers:
     - name: Reboot system
       ansible.builtin.reboot:
         msg: "{{ reboot_msg }}"
         reboot_timeout: "{{ reboot_timeout }}"
-      when: reboot_enabled or reboot_forced
+      when: (reboot_enabled | default(true) | bool) or (reboot_forced | default(false) | bool)
 
   tasks:
     - name: Include appropriate package manager tasks
