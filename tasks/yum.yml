@@ -14,8 +14,16 @@
   ansible.builtin.command: needs-restarting -r
   ignore_errors: true
   register: reboot_check
-  changed_when: reboot_check.rc == 1 or (reboot_forced | default(false) | bool)
+  changed_when: >-
+    (reboot_forced | default(false) | bool) or
+    (reboot_check.rc == 1 and (reboot_enabled | default(true) | bool))
   failed_when: reboot_check.rc != 1 and reboot_check.rc != 0
-  when:
-    - (reboot_enabled | default(true) | bool) or (reboot_forced | default(false) | bool)
   notify: Reboot system
+
+- name: Report a pending reboot on a host that is not rebooted automatically
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} needs a reboot to finish applying updates; reboot_enabled is false, so reboot it by hand."
+  when:
+    - reboot_check.rc == 1
+    - not (reboot_enabled | default(true) | bool)
+    - not (reboot_forced | default(false) | bool)

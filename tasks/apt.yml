@@ -12,6 +12,15 @@
     path: /var/run/reboot-required
   register: reboot_check
   ignore_errors: true
-  changed_when: reboot_check.stat.exists or (reboot_forced | default(false) | bool)
-  when: (reboot_enabled | default(true) | bool) or (reboot_forced | default(false) | bool)
+  changed_when: >-
+    (reboot_forced | default(false) | bool) or
+    ((reboot_check.stat.exists | default(false)) and (reboot_enabled | default(true) | bool))
   notify: Reboot system
+
+- name: Report a pending reboot on a host that is not rebooted automatically
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} needs a reboot to finish applying updates; reboot_enabled is false, so reboot it by hand."
+  when:
+    - reboot_check.stat.exists | default(false)
+    - not (reboot_enabled | default(true) | bool)
+    - not (reboot_forced | default(false) | bool)
